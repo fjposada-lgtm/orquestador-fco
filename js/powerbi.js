@@ -16,6 +16,10 @@
    Si el archivo no existe (por ejemplo en un clon del repositorio, porque
    data-real/ no se versiona) el Orquestador sigue con los datos simulados.
 
+   Modo de ejemplo: index.html?ejemplo=1 carga data/powerbi-ejemplo.json
+   (misma estructura, cifras ficticias de tools/generar-ejemplo.ps1) y lo
+   rotula "Datos de ejemplo". Sirve para probar sin acceso a Power BI.
+
    Definiciones
      Venta          medida [Despachado Total Corporativo]
      Costo          medida [Costo Total Corporativo] (costo directo)
@@ -28,13 +32,16 @@
 
 (function () {
 
-  const DATA_URL = 'data-real/powerbi.json';
+  const DATA_URL    = 'data-real/powerbi.json';
+  const EJEMPLO_URL = 'data/powerbi-ejemplo.json';
+  /* index.html?ejemplo=1 carga cifras ficticias en vez de los datos reales. */
+  const EJEMPLO     = /[?&]ejemplo=1(&|$)/.test(location.search);
   const MESES    = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const COLORES  = ['#3B82F6','#19C37D','#8B7FF0','#FFB020','#4FC3D9','#64798F'];
   const VERDE = '#19C37D', AMBAR = '#FFB020', ROJO = '#FF5A67', AZUL = '#3B82F6';
   const DIAS_DESFASE = 7;     // una sociedad sin datos hace más de 7 días se considera desactualizada
 
-  const PBI = { meta:null, empresas:[], filas:[], proy:{}, corte:'', info:[], adh:null, cache:new Map() };
+  const PBI = { ejemplo:false, meta:null, empresas:[], filas:[], proy:{}, corte:'', info:[], adh:null, cache:new Map() };
 
   /* ======================================================================
      Fechas · se manejan como texto ISO (AAAA-MM-DD), comparable con < y >
@@ -54,6 +61,9 @@
 
   const fechaCorta = s => +s.slice(8, 10) + ' ' + MESES[+s.slice(5, 7) - 1].toLowerCase();
   const fechaLarga = s => fechaCorta(s) + ' ' + s.slice(0, 4);
+
+  /** Nombre del origen que se muestra en la interfaz. */
+  const origen = () => PBI.ejemplo ? 'Datos de ejemplo' : 'Power BI';
 
   /* ======================================================================
      Cubo · suma de venta, costo y venta a relacionadas en millones de pesos
@@ -335,14 +345,14 @@
     const tipo = { alta:'red', media:'amber', oportunidad:'green' };
     const ico  = { alta:'i-alert', media:'i-pulse', oportunidad:'i-pulse' };
     return al.slice(0, 6).map(a => ({ type:tipo[a.prio], icon:ico[a.prio], t:a.text,
-                                      m:a.company + ' · Power BI · ' + a.time, unread:true }));
+                                      m:a.company + ' · ' + origen() + ' · ' + a.time, unread:true }));
   }
 
   /* ======================================================================
      Paco AI · respuestas calculadas sobre los datos reales
      ====================================================================== */
   const kv = (a, b) => `<div class="kv"><span>${UTIL.esc(a)}</span><b>${b}</b></div>`;
-  const pie = () => `<br><small>Fuente: Power BI · ${UTIL.esc(PBI.meta.modelo)} · corte ${fechaLarga(PBI.corte)}.</small>`;
+  const pie = () => `<br><small>Fuente: ${PBI.ejemplo ? 'datos de ejemplo, cifras ficticias' : 'Power BI · ' + UTIL.esc(PBI.meta.modelo)} · corte ${fechaLarga(PBI.corte)}.</small>`;
 
   function respVentas() {
     const P = perimetro('consolidado'), R = rango('ytd'), M = rango('mes');
@@ -391,7 +401,7 @@
   }
 
   function respAlertas() {
-    return `Hay <b>${DATA.alerts.length} alertas</b> derivadas de los datos de Power BI:` +
+    return `Hay <b>${DATA.alerts.length} alertas</b> derivadas de ${PBI.ejemplo ? 'los datos de ejemplo' : 'los datos de Power BI'}:` +
       '<ul>' + DATA.alerts.map(a => `<li><b>${UTIL.esc(a.company)}:</b> ${UTIL.esc(a.text)}</li>`).join('') + '</ul>' + pie();
   }
 
@@ -418,7 +428,7 @@
     if (hilo && hilo.children.length <= 1) {
       hilo.innerHTML = '';
       const altas = DATA.alerts.filter(a => a.prio === 'alta').length;
-      AI.bubble('ai', `${UTIL.greeting()}, ${UTIL.esc(DATA.user.name)}. Tengo cargados los datos de <b>Power BI</b> ` +
+      AI.bubble('ai', `${UTIL.greeting()}, ${UTIL.esc(DATA.user.name)}. Tengo cargados ${PBI.ejemplo ? '<b>datos de ejemplo</b> (cifras ficticias)' : 'los datos de <b>Power BI</b>'} ` +
         `con corte al <b>${fechaLarga(PBI.corte)}</b>.<br><br>${resumen()}<br><br>` +
         `Hay <b>${altas}</b> ${altas === 1 ? 'alerta' : 'alertas'} de prioridad alta. Puedo responder con datos reales sobre ` +
         'ventas, margen bruto y cada sociedad; el resto de mis respuestas sigue siendo de demostración.');
@@ -434,7 +444,7 @@
   }
 
   function rotular() {
-    const corte = 'Power BI · corte ' + fechaLarga(PBI.corte);
+    const corte = origen() + ' · corte ' + fechaLarga(PBI.corte);
     const set = (titulo, nuevoTitulo, sub) => {
       const p = panel(titulo);
       if (!p) return;
@@ -446,7 +456,7 @@
         'Últimos 12 meses · millones de CLP · <span id="chartScope"></span> · *mes en curso al ' + fechaCorta(PBI.corte));
     set('Ventas por negocio', 'Ventas por sociedad', 'Participación en la venta del período · ' + corte);
     set('Semáforo de empresas', null, 'Desempeño por sociedad · ' + corte);
-    set('Requiere tu atención', null, 'Alertas calculadas sobre los datos de Power BI');
+    set('Requiere tu atención', null, 'Alertas calculadas sobre ' + (PBI.ejemplo ? 'los datos de ejemplo' : 'los datos de Power BI'));
     set('PACO AI · Resumen ejecutivo', null, 'Calculado sobre ' + corte);
 
     const th = $$('#companyTable thead th');
@@ -471,7 +481,9 @@
     });
 
     const st = $('#dataStatus');
-    if (st) st.textContent = 'Datos reales · ' + corte;
+    if (st) st.textContent = PBI.ejemplo ? 'Datos de ejemplo · cifras ficticias · corte ' + fechaLarga(PBI.corte) : 'Datos reales · ' + corte;
+    if (PBI.ejemplo && !$('#avisoEjemplo')) document.body.insertAdjacentHTML('beforeend',
+      '<div id="avisoEjemplo" class="aviso-ejemplo" role="status"><b>Datos de ejemplo</b> · cifras ficticias, no son de Grupo TX</div>');
   }
 
   /* ======================================================================
@@ -551,7 +563,7 @@
           <div class="crumb">Grupo TX</div>
           <h2 class="mod-title">Adhesivos</h2>
           <p class="mod-sub">Venta y margen bruto de <b>Planta Adhesivos</b> (Morteros TX) ·
-             Power BI · corte <b>${fechaLarga(A.c)}</b> · millones de CLP.</p>
+             ${origen()} · corte <b>${fechaLarga(A.c)}</b> · millones de CLP.</p>
         </div>
         <div style="display:flex;gap:8px">
           <button class="btn btn--ghost btn--sm" data-nav="home">Volver a Home</button>
@@ -735,7 +747,7 @@
         <div>
           <div class="crumb">Empresas</div>
           <h2 class="mod-title">${UTIL.esc(e.nombre)}</h2>
-          <p class="mod-sub">Venta y margen bruto · Power BI · corte <b>${fechaLarga(c)}</b> · millones de CLP.</p>
+          <p class="mod-sub">Venta y margen bruto · ${origen()} · corte <b>${fechaLarga(c)}</b> · millones de CLP.</p>
         </div>
         <div style="display:flex;gap:8px">
           <button class="btn btn--ghost btn--sm" data-nav="home">Volver a Home</button>
@@ -881,7 +893,7 @@
 
     root.innerHTML =
       cabecera('Operaciones', 'Producción · Hormigones',
-        `Metros cúbicos despachados por las plantas de hormigón · Power BI (${UTIL.esc(H.fuente)}) · corte <b>${fechaLarga(P.c)}</b>.`,
+        `Metros cúbicos despachados por las plantas de hormigón · ${PBI.ejemplo ? 'Datos de ejemplo' : 'Power BI (' + UTIL.esc(H.fuente) + ')'} · corte <b>${fechaLarga(P.c)}</b>.`,
         '¿Cómo va la producción de las plantas?') +
       tarjetasHtml([
         { k:'Despachado ' + P.y, v:m3(P.acum), d:delta(varPct(P.acum, P.acumAnt)), s:'vs. mismo período ' + (P.y - 1) },
@@ -975,7 +987,7 @@
       (cum === null ? '' : kv('Cumplimiento del presupuesto, Ene – ' + P.ultimoCerrado, UTIL.num(cum, 0) + '%')) +
       kv(MESES[P.m - 1] + ' al día ' + +P.c.slice(8, 10), m3(P.mes[2]) + ' de ' + m3(P.mes[3]) + ' presupuestados') +
       'Sólo tengo producción de las plantas de hormigón; la de Morteros, Adhesivos y Pinturas aún no está conectada.' +
-      `<br><small>Fuente: Power BI · ${UTIL.esc(PBI.prod.fuente)} · corte ${fechaLarga(P.c)}.</small>`;
+      `<br><small>Fuente: ${PBI.ejemplo ? 'datos de ejemplo, cifras ficticias' : 'Power BI · ' + UTIL.esc(PBI.prod.fuente)} · corte ${fechaLarga(P.c)}.</small>`;
   }
 
   function respPresupuesto() {
@@ -990,7 +1002,7 @@
       if (P.cerrPres) t += `<b>Hormigones TX</b> cumple <b>${UTIL.num(pctDe(P.cerrM3, P.cerrPres), 0)}%</b> de su presupuesto en volumen (${m3(P.cerrM3)} de ${m3(P.cerrPres)}).<br>`;
     }
     return t + 'No hay presupuesto en Power BI para Hormigones en pesos, Cementos, Minera, Distribuidora ni para el consolidado.' +
-      '<br><small>Fuente: Power BI · metas comerciales del BSC y KPI Diario - Hormigones.</small>';
+      '<br><small>Fuente: ' + (PBI.ejemplo ? 'datos de ejemplo, cifras ficticias' : 'Power BI · metas comerciales del BSC y KPI Diario - Hormigones') + '.</small>';
   }
 
   /* ======================================================================
@@ -1077,7 +1089,7 @@
       { k:'Ventas ' + UTIL.period().ctx, v:UTIL.musd(k[0].value), d:k[0].delta, s:k[0].deltaLabel },
       { k:'Margen bruto',                v:UTIL.musd(k[1].value), d:k[1].delta, s:k[1].deltaLabel },
       { k:k[3].label,                    v:UTIL.musd(k[3].value), d:k[3].delta, s:k[3].deltaLabel },
-      { k:'Registros leídos de Power BI', v:UTIL.num(PBI.filas.length, 0), d:0, s:'corte ' + fechaCorta(PBI.corte) }
+      { k:PBI.ejemplo ? 'Registros de ejemplo' : 'Registros leídos de Power BI', v:UTIL.num(PBI.filas.length, 0), d:0, s:'corte ' + fechaCorta(PBI.corte) }
     ];
   }
 
@@ -1099,7 +1111,12 @@
        está, el JSON por fetch (requiere servir el proyecto por HTTP). */
     let json;
     try {
-      if (window.ORQUESTADOR_PBI) {
+      if (EJEMPLO) {
+        const res = await fetch(EJEMPLO_URL, { cache:'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        json = validar(await res.json());
+        PBI.ejemplo = true;
+      } else if (window.ORQUESTADOR_PBI) {
         json = validar(window.ORQUESTADOR_PBI);
       } else {
         const res = await fetch(DATA_URL, { cache:'no-store' });
@@ -1107,7 +1124,14 @@
         json = validar(await res.json());
       }
     } catch (e) {
-      console.info('[Power BI] Sin datos reales (' + DATA_URL + ': ' + e.message + '). Se mantienen los datos simulados.');
+      if (EJEMPLO) {
+        /* fetch no funciona al abrir index.html desde el disco: hay que servirlo. */
+        console.warn('[Ejemplo] No se pudo leer ' + EJEMPLO_URL + ' (' + e.message + '). Abrir con serve.ps1: http://localhost:8080/?ejemplo=1');
+        const st = $('#dataStatus');
+        if (st) st.textContent = 'Datos simulados · el ejemplo requiere serve.ps1';
+      } else {
+        console.info('[Power BI] Sin datos reales (' + DATA_URL + ': ' + e.message + '). Se mantienen los datos simulados.');
+      }
       return;
     }
 
@@ -1150,7 +1174,7 @@
     UI.renderAll();
     conectarAI();
 
-    console.log('%c[Power BI] Datos reales cargados · corte ' + PBI.corte + ' · ' + PBI.filas.length + ' filas',
+    console.log('%c' + (PBI.ejemplo ? '[Ejemplo] Datos de ejemplo (ficticios) cargados' : '[Power BI] Datos reales cargados') + ' · corte ' + PBI.corte + ' · ' + PBI.filas.length + ' filas',
                 'color:#19C37D');
   }
 

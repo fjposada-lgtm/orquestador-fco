@@ -847,3 +847,11 @@ body.ai-open .drawer{ transform:translateX(0); }
   .alert{ grid-template-columns:3px 1fr; }
   .alert__act{ grid-column:2; padding:8px 0 0; }
 }
+
+/* Modo de ejemplo (index.html?ejemplo=1): aviso fijo de que las cifras son ficticias */
+.aviso-ejemplo{
+  position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:60;
+  padding:7px 14px; border-radius:999px; font-size:12px; white-space:nowrap; pointer-events:none;
+  color:#1a1300; background:var(--amber, #FFB020); box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+@media (max-width:560px){ .aviso-ejemplo{ white-space:normal; text-align:center; width:calc(100% - 32px); border-radius:12px; } }

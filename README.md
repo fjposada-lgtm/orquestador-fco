@@ -124,6 +124,20 @@ se calculan en base comparable: excluyen las sociedades sin datos recientes.
 Caja, cuentas por cobrar, producción y presupuesto no están en ese modelo y
 por eso no aparecen en la Home con datos reales.
 
+### Modo de ejemplo (sin acceso a Power BI)
+
+`http://localhost:8080/?ejemplo=1` carga `data/powerbi-ejemplo.json`: la misma
+estructura que el archivo real, con **cifras ficticias**. La cabecera dice
+"Datos de ejemplo" y queda un aviso fijo en pantalla. Sirve para probar todos
+los módulos en un clon del repositorio. Requiere servir el proyecto
+(`serve.ps1`); no funciona abriendo `index.html` desde el disco.
+
+El archivo se regenera, siempre igual (semilla fija), con:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\generar-ejemplo.ps1
+```
+
 ## Estado de los datos
 
 **Todas las cifras del repositorio son simuladas.** Son internamente coherentes

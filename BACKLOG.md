@@ -15,11 +15,6 @@ Reglas del proyecto:
 
 ## Por hacer (no dependen de Francisco)
 
-- [ ] **Datos de ejemplo para pruebas.** Crear `data/powerbi-ejemplo.json` con la misma
-      estructura que `data-real/powerbi.json` (ver `tools/actualizar-powerbi.ps1`) y
-      cifras ficticias rotuladas como tales, y un modo `?ejemplo=1` en `js/powerbi.js`
-      que lo cargue mostrando "Datos de ejemplo" en vez de "Datos reales". Permite
-      probar los módulos sin acceso a Power BI.
 - [ ] **Página de pruebas.** `pruebas.html` que cargue el ejemplo y verifique, sin
       librerías, que cada módulo renderiza sin `NaN`, `undefined` ni tablas vacías
       en los 5 períodos y todos los perímetros.
@@ -44,6 +39,10 @@ Reglas del proyecto:
       deben decir con claridad qué fuente les falta, enlazando a PENDIENTES.md.
 - [ ] **Limpieza de `script.js`.** El texto de consola y los comentarios aún
       dicen "datos simulados" de forma incondicional.
+- [ ] **Tareas en modo de ejemplo.** Personal → Tareas mezcla pendientes calculados con
+      textos fijos sobre las fuentes reales; en `?ejemplo=1` deberían omitirse los fijos.
+- [ ] **Ejemplo al abrir desde el disco.** `?ejemplo=1` sólo funciona con `serve.ps1`;
+      evaluar una copia `.js` del ejemplo para que también cargue con `file://`.
 
 ## Dependen de Francisco (ver PENDIENTES.md)
 
@@ -62,3 +61,5 @@ Reglas del proyecto:
 - [x] Finanzas → Presupuesto (metas de Morteros por planta).
 - [x] Personal → Tareas con pendientes calculados desde los datos.
 - [x] Carga de datos también al abrir `index.html` desde el disco.
+- [x] Datos de ejemplo: `data/powerbi-ejemplo.json` (ficticio, `tools/generar-ejemplo.ps1`)
+      y modo `?ejemplo=1`, probado en los 5 períodos, 6 perímetros y 13 módulos.
